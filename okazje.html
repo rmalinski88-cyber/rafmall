@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Okazje — anomalie i setupy</title>
+<meta name="description" content="Wyszukiwarka akcji, ETF i krypto, okazje handlowe (skoki wolumenu, setupy) i ruchy dużych inwestorów. Dane odświeżane automatycznie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  /* Tokeny skopiowane z rafmall.ch (Lovable), żeby narzędzie wyglądało jak część serwisu. */
+  :root {
+    color-scheme: dark;
+    --background: oklch(18% .025 250); --foreground: oklch(96% .005 250);
+    --primary: oklch(55% .13 255); --primary-fg: oklch(98% .005 250);
+    --secondary: oklch(28% .03 250); --muted: oklch(26% .025 250); --muted-fg: oklch(70% .02 250);
+    --accent: oklch(78% .14 75); --card: oklch(22% .028 250); --border: oklch(32% .025 250);
+    --good: oklch(72% .17 150); --bad: oklch(66% .2 25); --warn: oklch(78% .14 75);
+    --radius: .625rem; --font: "Inter", "Segoe UI", system-ui, sans-serif; --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px 64px; }
+  header.top { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--border); margin-bottom: 28px; flex-wrap: wrap; }
+  header.top .brand { font-family: var(--font-head); font-weight: 700; color: var(--accent); font-size: 1.05rem; }
+  header.top nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: .92rem; }
+  header.top nav a { color: var(--muted-fg); } header.top nav a.on, header.top nav a:hover { color: var(--foreground); text-decoration: none; }
+  header.top .stamp { margin-left: auto; color: var(--muted-fg); font-size: .82rem; }
+  h1 { font-family: var(--font-head); font-size: 2rem; margin: 0 0 6px; letter-spacing: -.01em; } h1 em { color: var(--accent); font-style: normal; }
+  h2 { font-family: var(--font-head); font-size: 1.25rem; margin: 0 0 4px; } h3 { font-size: 1rem; margin: 18px 0 8px; }
+  p.lead { color: var(--muted-fg); max-width: 760px; margin: 0 0 20px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0 26px; }
+  .tile { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .tile .k { font-size: .75rem; color: var(--muted-fg); text-transform: uppercase; letter-spacing: .05em; }
+  .tile .v { font-family: var(--font-head); font-size: 1.7rem; font-weight: 700; } .tile .s { font-size: .8rem; color: var(--muted-fg); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin: 0 0 20px; }
+  .card .note { color: var(--muted-fg); font-size: .85rem; margin: 0 0 14px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+  th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted-fg); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; position: sticky; top: 0; background: var(--card); }
+  th.l, td.l { text-align: left; } td.wrap { white-space: normal; min-width: 240px; text-align: left; color: var(--muted-fg); font-size: .8rem; }
+  tbody tr:hover { background: var(--secondary); } tr[hidden] { display: none; }
+  .sym { font-weight: 600; } .sub { color: var(--muted-fg); font-size: .78rem; font-weight: 400; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .neutral { color: var(--muted-fg); }
+  .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .72rem; border: 1px solid var(--border); color: var(--muted-fg); margin-right: 4px; }
+  .pill.acc { border-color: var(--accent); color: var(--accent); } .pill.bad { border-color: var(--bad); color: var(--bad); } .pill.good { border-color: var(--good); color: var(--good); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; }
+  .controls input, .controls select { font: inherit; padding: 9px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--secondary); color: var(--foreground); min-width: 220px; }
+  .chip { font: inherit; font-size: .8rem; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted-fg); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+  .alert-row td.head { text-align: left; } .icon { width: 1.4em; display: inline-block; }
+  .empty { color: var(--muted-fg); font-style: italic; }
+  .btn { display: inline-block; padding: 9px 14px; border-radius: var(--radius); background: var(--accent); color: #111; font-weight: 600; font-size: .9rem; } .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--foreground); border: 1px solid var(--border); }
+  footer { color: var(--muted-fg); font-size: .8rem; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 32px; }
+  svg.spark polyline { stroke: var(--accent); } svg.spark circle { fill: var(--accent); }
+  @media (max-width: 640px) { h1 { font-size: 1.5rem; } header.top .stamp { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="https://rafmall.ch">rafmall.ch</a>
+    <nav>
+      <a href="index.html" >Narzędzie</a>
+      <a href="szukaj.html" >Szukaj</a>
+      <a href="okazje.html" class="on">Okazje</a>
+      <a href="inwestorzy.html">Inwestorzy</a>
+      <a href="roboty.html">Robotyka</a>
+      <a href="https://rafmall.ch/portfel">Portfel Trumpa ↗</a>
+    </nav>
+    <span class="stamp">dane z 2026-12-05</span>
+  </header>
+  
+<h1>Okazje. <em>Co dziś odstaje.</em></h1>
+<p class="lead">Reguły liczone na 141 śledzonych instrumentach i na całym rynku USA + krypto. Alerty są bilansem liczb, nie opinią: skok wolumenu, ruch większy niż zwykła zmienność, wybicie, przebicie poziomu, kilka sygnałów naraz.</p>
+<div class="tiles">
+  <div class="tile"><div class="k">Alerty</div><div class="v">32</div><div class="s">na listach</div></div>
+  <div class="tile"><div class="k">Konfluencje</div><div class="v">3</div><div class="s">≥ 2 sygnały naraz</div></div>
+  <div class="tile"><div class="k">Setupy</div><div class="v">8</div><div class="s">cały rynek</div></div>
+</div>
+<section class="card">
+  <h2>🎯 Setupy na całym rynku</h2>
+  <p class="note">Kandydaci ze screenera TradingView (wolumen ≥ 2×, kurs nad EMA30), potwierdzeni na danych dziennych: impuls → korekta do EMA30 → pierwsza świeca w górę. Jeden sygnał na setup.</p>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th>Kurs</th><th>Obrót/dzień</th><th class="l">Sygnał</th><th class="l">Szczegóły</th></tr></thead><tbody>
+    <tr><td class="l sym">GOVX</td><td class="l">GeoVax Labs, Inc.</td><td>8,31</td><td>10,5 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 31.7×</td><td class="wrap">przebicie 2026-12-02; kurs 8.31, EMA 3.95 (+110.2%); ruch od przebicia +191.6%</td></tr><tr><td class="l sym">SILC</td><td class="l">Silicom Ltd.</td><td>40,97</td><td>9,5 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 5.8×</td><td class="wrap">przebicie 2026-12-02; kurs 40.97, EMA 32.88 (+24.6%); ruch od przebicia +36.2%</td></tr><tr><td class="l sym">BYND</td><td class="l">Beyond Meat, Inc.</td><td>7,95</td><td>10,2 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 4.7×</td><td class="wrap">przebicie 2026-12-02; kurs 7.95, EMA 5.98 (+33.0%); ruch od przebicia +44.8%</td></tr><tr><td class="l sym">IOT</td><td class="l">Samsara, Inc. Class A</td><td>43,02</td><td>177,4 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.6×</td><td class="wrap">przebicie 2026-12-02; kurs 43.02, EMA 40.79 (+5.5%); ruch od przebicia +6.2%</td></tr><tr><td class="l sym">IONQ</td><td class="l">IonQ, Inc.</td><td>30,99</td><td>855,7 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.4×</td><td class="wrap">przebicie 2026-12-02; kurs 30.99, EMA 29.24 (+6.0%); ruch od przebicia +11.1%</td></tr><tr><td class="l sym">VNQI</td><td class="l">Vanguard Global ex-U.S. Real Estate ETF</td><td>43,21</td><td>13,6 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.1×</td><td class="wrap">przebicie 2026-12-02; kurs 43.21, EMA 42.99 (+0.5%); ruch od przebicia +0.8%</td></tr><tr><td class="l sym">FTA</td><td class="l">First Trust Large Cap Value AlphaDEX Fund</td><td>103,22</td><td>4,5 mln USD</td><td class="l">wejście po korekcie do EMA30: impuls 2026-11-25 (2.2× wol.)</td><td class="wrap">kurs 103.2, EMA 102.4 (+0.8%); najniżej w korekcie -0.1% od EMA; wolumen korekty 59% impulsu</td></tr><tr><td class="l sym">SAMT</td><td class="l">Strategas Macro Thematic Opportunities ETF</td><td>40,81</td><td>7,0 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.1×</td><td class="wrap">przebicie 2026-12-02; kurs 40.81, EMA 40.56 (+0.6%); ruch od przebicia +1.1%</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">🔥</span>Konfluencja — kilka sygnałów naraz <span class="sub">(3)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">SOL-USD</td><td class="l">Solana USD</td><td class="l">KONFLUENCJA: poziom, ruch, wolumen, wybicie</td><td class="wrap">wolumen 3.4× średniej | ruch -17.8% (2.5× ATR) | nowy dołek 52 tygodni | przebicie wsparcia 65.20 w dół</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">ETH-USD</td><td class="l">Ethereum USD</td><td class="l">KONFLUENCJA: poziom, wybicie</td><td class="wrap">nowy dołek 52 tygodni | przebicie wsparcia 1538.60 w dół</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">ORCL</td><td class="l">Oracle Corporation</td><td class="l">KONFLUENCJA: poziom, wybicie</td><td class="wrap">nowy dołek 52 tygodni | przebicie wsparcia 99.34 w dół</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">🟢</span>Okazje zakupowe (Twoje progi) <span class="sub">(6)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">NVDA</td><td class="l">NVIDIA Corporation</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">42% poniżej szczytu 52T (próg 15%); poniżej SMA200</td>
+      <td class="l"><span class="pill acc">portfel</span><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">NBIS</td><td class="l">Nebius Group N.V.</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">65% poniżej szczytu 52T (próg 25%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">MU</td><td class="l">Micron Technology, Inc.</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">40% poniżej szczytu 52T (próg 20%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">NTNX</td><td class="l">Nutanix, Inc.</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">36% poniżej szczytu 52T (próg 20%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">ASML</td><td class="l">ASML Holding N.V. - New York Re</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">33% poniżej szczytu 52T (próg 15%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">KOID</td><td class="l">KraneShares Global Humanoid Rob</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">24% poniżej szczytu 52T (próg 15%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">📊</span>Skok wolumenu <span class="sub">(1)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">SOL-USD</td><td class="l">Solana USD</td><td class="l">wolumen 3.4× średniej</td><td class="wrap">10 432 678 912 wobec śr. 20 sesji 3 103 396 458; kurs -17.8%</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">⚡</span>Duży ruch ceny <span class="sub">(1)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">SOL-USD</td><td class="l">Solana USD</td><td class="l">ruch -17.8% (2.5× ATR)</td><td class="wrap">typowy dzienny zakres to 7.0%</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">🚀</span>Szczyt / dołek 52 tygodni <span class="sub">(9)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">BTC-USD</td><td class="l">Bitcoin USD</td><td class="l">nowy dołek 52 tygodni</td><td class="wrap">43980.70 &lt; 52760.89</td>
+      <td class="l"><span class="pill acc">portfel</span></td>
+    </tr><tr>
+      <td class="l sym">1211.HK</td><td class="l">BYD COMPANY</td><td class="l">nowy dołek 52 tygodni</td><td class="wrap">54.75 &lt; 55.75</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">9868.HK</td><td class="l">XPENG-W</td><td class="l">nowy dołek 52 tygodni</td><td class="wrap">32.04 &lt; 32.48</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">CIBR</td><td class="l">First Trust NASDAQ Cybersecurit</td><td class="l">nowy szczyt 52 tygodni</td><td class="wrap">111.47 &gt; 110.74</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">ETH-USD</td><td class="l">Ethereum USD</td><td class="l">nowy dołek 52 tygodni</td><td class="wrap">1388.41 &lt; 1564.82</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">NET</td><td class="l">Cloudflare, Inc.</td><td class="l">nowy szczyt 52 tygodni</td><td class="wrap">384.01 &gt; 373.65</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">ORCL</td><td class="l">Oracle Corporation</td><td class="l">nowy dołek 52 tygodni</td><td class="wrap">97.52 &lt; 101.19</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">PANW</td><td class="l">Palo Alto Networks, Inc.</td><td class="l">nowy szczyt 52 tygodni</td><td class="wrap">466.61 &gt; 461.91</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">SOL-USD</td><td class="l">Solana USD</td><td class="l">nowy dołek 52 tygodni</td><td class="wrap">56.56 &lt; 62.19</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">🔑</span>Przebicie poziomu <span class="sub">(4)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">ETH-USD</td><td class="l">Ethereum USD</td><td class="l">przebicie wsparcia 1538.60 w dół</td><td class="wrap">lokalny dołek z ostatnich 90 sesji; kurs 1388.41</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">FNV</td><td class="l">Franco-Nevada Corporation</td><td class="l">przebicie oporu 268.64 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 269.09</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">ORCL</td><td class="l">Oracle Corporation</td><td class="l">przebicie wsparcia 99.34 w dół</td><td class="wrap">lokalny dołek z ostatnich 90 sesji; kurs 97.52</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">SOL-USD</td><td class="l">Solana USD</td><td class="l">przebicie wsparcia 65.20 w dół</td><td class="wrap">lokalny dołek z ostatnich 90 sesji; kurs 56.56</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">📈</span>Przecięcie SMA200 <span class="sub">(8)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">SPY</td><td class="l">State Street SPDR S&amp;P 500 ETF T</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 728.08, średnia 732.42</td>
+      <td class="l"><span class="pill acc">portfel</span></td>
+    </tr><tr>
+      <td class="l sym">002747.SZ</td><td class="l">ESTUN AUTOMATION</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 27.70, średnia 28.51</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">108490.KQ</td><td class="l">ROBOTIS</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 265500.00, średnia 266495.50</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">277810.KQ</td><td class="l">Rainbow Robotics</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 512000.00, średnia 540615.00</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">688017.SS</td><td class="l">LEADER HARMONIOUS DRIVE SYSTEMS</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 278.08, średnia 284.54</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">META</td><td class="l">Meta Platforms, Inc.</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 625.70, średnia 626.53</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">OUST</td><td class="l">Ouster, Inc.</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 31.49, średnia 33.57</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">SIE.DE</td><td class="l">SIEMENS AG                    N</td><td class="l">przebicie SMA200 w górę</td><td class="wrap">kurs 269.25, średnia 261.19</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+
+  <footer>
+    Dane: Yahoo Finance (opóźnienie ok. 15 min), SEC EDGAR, screener TradingView. Odświeżane automatycznie przez GitHub Actions.
+    Informacja, nie porada inwestycyjna — decyzje podejmujesz na własną odpowiedzialność.
+  </footer>
+</div>
+
+</body>
+</html>
