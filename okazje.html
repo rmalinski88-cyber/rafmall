@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Okazje — anomalie i setupy</title>
+<meta name="description" content="Wyszukiwarka akcji, ETF i krypto, okazje handlowe (skoki wolumenu, setupy) i ruchy dużych inwestorów. Dane odświeżane automatycznie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  /* Tokeny skopiowane z rafmall.ch (Lovable), żeby narzędzie wyglądało jak część serwisu. */
+  :root {
+    color-scheme: dark;
+    --background: oklch(18% .025 250); --foreground: oklch(96% .005 250);
+    --primary: oklch(55% .13 255); --primary-fg: oklch(98% .005 250);
+    --secondary: oklch(28% .03 250); --muted: oklch(26% .025 250); --muted-fg: oklch(70% .02 250);
+    --accent: oklch(78% .14 75); --card: oklch(22% .028 250); --border: oklch(32% .025 250);
+    --good: oklch(72% .17 150); --bad: oklch(66% .2 25); --warn: oklch(78% .14 75);
+    --radius: .625rem; --font: "Inter", "Segoe UI", system-ui, sans-serif; --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px 64px; }
+  header.top { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--border); margin-bottom: 28px; flex-wrap: wrap; }
+  header.top .brand { font-family: var(--font-head); font-weight: 700; color: var(--accent); font-size: 1.05rem; }
+  header.top nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: .92rem; }
+  header.top nav a { color: var(--muted-fg); } header.top nav a.on, header.top nav a:hover { color: var(--foreground); text-decoration: none; }
+  header.top .stamp { margin-left: auto; color: var(--muted-fg); font-size: .82rem; }
+  h1 { font-family: var(--font-head); font-size: 2rem; margin: 0 0 6px; letter-spacing: -.01em; } h1 em { color: var(--accent); font-style: normal; }
+  h2 { font-family: var(--font-head); font-size: 1.25rem; margin: 0 0 4px; } h3 { font-size: 1rem; margin: 18px 0 8px; }
+  p.lead { color: var(--muted-fg); max-width: 760px; margin: 0 0 20px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0 26px; }
+  .tile { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .tile .k { font-size: .75rem; color: var(--muted-fg); text-transform: uppercase; letter-spacing: .05em; }
+  .tile .v { font-family: var(--font-head); font-size: 1.7rem; font-weight: 700; } .tile .s { font-size: .8rem; color: var(--muted-fg); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin: 0 0 20px; }
+  .card .note { color: var(--muted-fg); font-size: .85rem; margin: 0 0 14px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+  th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted-fg); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; position: sticky; top: 0; background: var(--card); }
+  th.l, td.l { text-align: left; } td.wrap { white-space: normal; min-width: 240px; text-align: left; color: var(--muted-fg); font-size: .8rem; }
+  tbody tr:hover { background: var(--secondary); } tr[hidden] { display: none; }
+  .sym { font-weight: 600; } .sub { color: var(--muted-fg); font-size: .78rem; font-weight: 400; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .neutral { color: var(--muted-fg); }
+  .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .72rem; border: 1px solid var(--border); color: var(--muted-fg); margin-right: 4px; }
+  .pill.acc { border-color: var(--accent); color: var(--accent); } .pill.bad { border-color: var(--bad); color: var(--bad); } .pill.good { border-color: var(--good); color: var(--good); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; }
+  .controls input, .controls select { font: inherit; padding: 9px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--secondary); color: var(--foreground); min-width: 220px; }
+  .chip { font: inherit; font-size: .8rem; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted-fg); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+  .alert-row td.head { text-align: left; } .icon { width: 1.4em; display: inline-block; }
+  .empty { color: var(--muted-fg); font-style: italic; }
+  .btn { display: inline-block; padding: 9px 14px; border-radius: var(--radius); background: var(--accent); color: #111; font-weight: 600; font-size: .9rem; } .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--foreground); border: 1px solid var(--border); }
+  footer { color: var(--muted-fg); font-size: .8rem; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 32px; }
+  svg.spark polyline { stroke: var(--accent); } svg.spark circle { fill: var(--accent); }
+  @media (max-width: 640px) { h1 { font-size: 1.5rem; } header.top .stamp { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="https://rafmall.ch">rafmall.ch</a>
+    <nav>
+      <a href="index.html" >Narzędzie</a>
+      <a href="szukaj.html" >Szukaj</a>
+      <a href="okazje.html" class="on">Okazje</a>
+      <a href="inwestorzy.html">Inwestorzy</a>
+      <a href="roboty.html">Robotyka</a>
+      <a href="https://rafmall.ch/portfel">Portfel Trumpa ↗</a>
+    </nav>
+    <span class="stamp">dane z 2026-12-19</span>
+  </header>
+  
+<h1>Okazje. <em>Co dziś odstaje.</em></h1>
+<p class="lead">Reguły liczone na 141 śledzonych instrumentach i na całym rynku USA + krypto. Alerty są bilansem liczb, nie opinią: skok wolumenu, ruch większy niż zwykła zmienność, wybicie, przebicie poziomu, kilka sygnałów naraz.</p>
+<div class="tiles">
+  <div class="tile"><div class="k">Alerty</div><div class="v">39</div><div class="s">na listach</div></div>
+  <div class="tile"><div class="k">Konfluencje</div><div class="v">6</div><div class="s">≥ 2 sygnały naraz</div></div>
+  <div class="tile"><div class="k">Setupy</div><div class="v">43</div><div class="s">cały rynek</div></div>
+</div>
+<section class="card">
+  <h2>🎯 Setupy na całym rynku</h2>
+  <p class="note">Kandydaci ze screenera TradingView (wolumen ≥ 2×, kurs nad EMA30), potwierdzeni na danych dziennych: impuls → korekta do EMA30 → pierwsza świeca w górę. Jeden sygnał na setup.</p>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th>Kurs</th><th>Obrót/dzień</th><th class="l">Sygnał</th><th class="l">Szczegóły</th></tr></thead><tbody>
+    <tr><td class="l sym">GLP</td><td class="l">Global Partners LP</td><td>43,59</td><td>7,6 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 16.2×</td><td class="wrap">przebicie 2026-12-16; kurs 43.59, EMA 42.38 (+2.9%); ruch od przebicia +3.9%</td></tr><tr><td class="l sym">OIG</td><td class="l">Orion180 Insurance Group, Inc. Class A</td><td>10,19</td><td>3,0 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 10.3×</td><td class="wrap">przebicie 2026-12-16; kurs 10.19, EMA 10.03 (+1.6%); ruch od przebicia +2.8%</td></tr><tr><td class="l sym">ETRA</td><td class="l">Electra Therapeutics Inc.</td><td>10,94</td><td>6,0 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 6.0×</td><td class="wrap">przebicie 2026-12-16; kurs 10.94, EMA 9.38 (+16.6%); ruch od przebicia +26.9%</td></tr><tr><td class="l sym">USAC</td><td class="l">USA Compression Partners LP</td><td>25,15</td><td>10,1 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 6.9×</td><td class="wrap">przebicie 2026-12-16; kurs 25.15, EMA 24.30 (+3.5%); ruch od przebicia +5.1%</td></tr><tr><td class="l sym">NGL</td><td class="l">NGL Energy Partners LP</td><td>16,19</td><td>2,9 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 4.5×</td><td class="wrap">przebicie 2026-12-16; kurs 16.19, EMA 14.62 (+10.8%); ruch od przebicia +17.6%</td></tr><tr><td class="l sym">CCL</td><td class="l">Carnival Corporation Ltd.</td><td>31,25</td><td>561,3 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 4.8×</td><td class="wrap">przebicie 2026-12-16; kurs 31.25, EMA 28.80 (+8.5%); ruch od przebicia +10.4%</td></tr><tr><td class="l sym">WBI</td><td class="l">Waterbridge Infrastructure LLC Class A</td><td>30,98</td><td>19,3 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 4.4×</td><td class="wrap">przebicie 2026-12-16; kurs 30.98, EMA 27.79 (+11.5%); ruch od przebicia +15.1%</td></tr><tr><td class="l sym">PLUS</td><td class="l">ePlus inc.</td><td>103,64</td><td>23,9 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 5.1×</td><td class="wrap">przebicie 2026-12-16; kurs 103.64, EMA 97.44 (+6.4%); ruch od przebicia +7.6%</td></tr><tr><td class="l sym">CECO</td><td class="l">CECO Environmental Corp.</td><td>69,54</td><td>51,2 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.5×</td><td class="wrap">przebicie 2026-12-16; kurs 69.54, EMA 55.49 (+25.3%); ruch od przebicia +31.1%</td></tr><tr><td class="l sym">ADRX</td><td class="l">ADARx Pharmaceuticals, Inc.</td><td>15,96</td><td>13,4 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 4.0×</td><td class="wrap">przebicie 2026-12-16; kurs 15.96, EMA 15.26 (+4.6%); ruch od przebicia +15.2%</td></tr><tr><td class="l sym">KN</td><td class="l">Knowles Corp.</td><td>35,45</td><td>23,3 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.6×</td><td class="wrap">przebicie 2026-12-16; kurs 35.45, EMA 33.29 (+6.5%); ruch od przebicia +11.3%</td></tr><tr><td class="l sym">PAY</td><td class="l">Paymentus Holdings, Inc Class A</td><td>35,37</td><td>22,0 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.9×</td><td class="wrap">przebicie 2026-12-16; kurs 35.37, EMA 34.05 (+3.9%); ruch od przebicia +5.5%</td></tr><tr><td class="l sym">AKTS</td><td class="l">Aktis Oncology, Inc.</td><td>17,24</td><td>6,6 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 4.4×</td><td class="wrap">przebicie 2026-12-16; kurs 17.24, EMA 17.06 (+1.0%); ruch od przebicia +2.8%</td></tr><tr><td class="l sym">COKE</td><td class="l">Coca-Cola Consolidated, Inc.</td><td>223,96</td><td>123,3 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.6×</td><td class="wrap">przebicie 2026-12-16; kurs 223.96, EMA 212.40 (+5.4%); ruch od przebicia +8.0%</td></tr><tr><td class="l sym">FLEX</td><td class="l">Flex Ltd</td><td>88,81</td><td>413,6 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.6×</td><td class="wrap">przebicie 2026-12-16; kurs 88.81, EMA 78.07 (+13.8%); ruch od przebicia +18.9%</td></tr><tr><td class="l sym">SUPN</td><td class="l">Supernus, Inc.</td><td>31,91</td><td>82,2 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.1×</td><td class="wrap">przebicie 2026-12-16; kurs 31.91, EMA 29.58 (+7.9%); ruch od przebicia +9.5%</td></tr><tr><td class="l sym">TKNO</td><td class="l">Alpha Teknova, Inc.</td><td>8,94</td><td>3,1 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.8×</td><td class="wrap">przebicie 2026-12-16; kurs 8.94, EMA 8.07 (+10.7%); ruch od przebicia +16.7%</td></tr><tr><td class="l sym">TBI</td><td class="l">TrueBlue, Inc.</td><td>12,48</td><td>4,4 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.7×</td><td class="wrap">przebicie 2026-12-16; kurs 12.48, EMA 11.32 (+10.2%); ruch od przebicia +13.4%</td></tr><tr><td class="l sym">POWI</td><td class="l">Power Integrations, Inc.</td><td>45,22</td><td>34,0 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.2×</td><td class="wrap">przebicie 2026-12-16; kurs 45.22, EMA 43.12 (+4.9%); ruch od przebicia +12.7%</td></tr><tr><td class="l sym">MYRG</td><td class="l">MYR Group Inc.</td><td>304,19</td><td>67,0 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.8×</td><td class="wrap">przebicie 2026-12-16; kurs 304.19, EMA 281.71 (+8.0%); ruch od przebicia +11.5%</td></tr><tr><td class="l sym">PRIM</td><td class="l">Primoris Services Corporation</td><td>72,57</td><td>72,9 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.7×</td><td class="wrap">przebicie 2026-12-16; kurs 72.57, EMA 66.69 (+8.8%); ruch od przebicia +12.0%</td></tr><tr><td class="l sym">IDGT</td><td class="l">iShares U.S. Digital Infrastructure and Real Estate ETF</td><td>111,88</td><td>3,6 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.7×</td><td class="wrap">przebicie 2026-12-16; kurs 111.88, EMA 103.49 (+8.1%); ruch od przebicia +11.5%</td></tr><tr><td class="l sym">ADEA</td><td class="l">Adeia Inc.</td><td>18,02</td><td>24,3 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.6×</td><td class="wrap">przebicie 2026-12-16; kurs 18.02, EMA 16.65 (+8.2%); ruch od przebicia +11.7%</td></tr><tr><td class="l sym">NCLH</td><td class="l">Norwegian Cruise Line Holdings Ltd.</td><td>19,51</td><td>287,2 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.6×</td><td class="wrap">przebicie 2026-12-16; kurs 19.51, EMA 17.98 (+8.5%); ruch od przebicia +9.9%</td></tr><tr><td class="l sym">ANIP</td><td class="l">ANI Pharmaceuticals, Inc.</td><td>75,08</td><td>23,6 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.9×</td><td class="wrap">przebicie 2026-12-16; kurs 75.08, EMA 71.47 (+5.0%); ruch od przebicia +6.8%</td></tr><tr><td class="l sym">TPB</td><td class="l">Turning Point Brands Inc</td><td>55,09</td><td>28,8 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.2×</td><td class="wrap">przebicie 2026-12-16; kurs 55.09, EMA 53.84 (+2.3%); ruch od przebicia +9.2%</td></tr><tr><td class="l sym">CEG</td><td class="l">Constellation Energy Corporation</td><td>273,67</td><td>1,1 mld USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.5×</td><td class="wrap">przebicie 2026-12-16; kurs 273.67, EMA 252.70 (+8.3%); ruch od przebicia +13.0%</td></tr><tr><td class="l sym">CGBD</td><td class="l">Carlyle Secured Lending, Inc</td><td>10,75</td><td>6,6 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.4×</td><td class="wrap">przebicie 2026-12-16; kurs 10.75, EMA 10.71 (+0.3%); ruch od przebicia +0.6%</td></tr><tr><td class="l sym">PGNY</td><td class="l">Progyny, Inc.</td><td>37,14</td><td>43,4 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.7×</td><td class="wrap">przebicie 2026-12-16; kurs 37.14, EMA 35.31 (+5.2%); ruch od przebicia +5.9%</td></tr><tr><td class="l sym">WDC</td><td class="l">Western Digital Corporation</td><td>365,10</td><td>2,3 mld USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.0×</td><td class="wrap">przebicie 2026-12-16; kurs 365.10, EMA 324.63 (+12.5%); ruch od przebicia +16.6%</td></tr><tr><td class="l sym">FLOC</td><td class="l">Flowco Holdings Inc Class A</td><td>22,75</td><td>14,4 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.3×</td><td class="wrap">przebicie 2026-12-16; kurs 22.75, EMA 21.03 (+8.2%); ruch od przebicia +12.0%</td></tr><tr><td class="l sym">CSL</td><td class="l">Carlisle Companies Incorporated</td><td>400,72</td><td>160,8 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 3.0×</td><td class="wrap">przebicie 2026-12-16; kurs 400.72, EMA 396.00 (+1.2%); ruch od przebicia +1.7%</td></tr><tr><td class="l sym">EXEL</td><td class="l">Exelixis, Inc.</td><td>68,42</td><td>164,4 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.9×</td><td class="wrap">przebicie 2026-12-16; kurs 68.42, EMA 67.51 (+1.3%); ruch od przebicia +3.0%</td></tr><tr><td class="l sym">VTR</td><td class="l">Ventas, Inc.</td><td>89,71</td><td>337,5 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.8×</td><td class="wrap">przebicie 2026-12-16; kurs 89.71, EMA 88.35 (+1.5%); ruch od przebicia +2.1%</td></tr><tr><td class="l sym">HLIT</td><td class="l">Harmonic Inc.</td><td>11,32</td><td>10,4 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.1×</td><td class="wrap">przebicie 2026-12-16; kurs 11.32, EMA 10.48 (+8.0%); ruch od przebicia +12.7%</td></tr><tr><td class="l sym">RVTY</td><td class="l">Revvity, Inc.</td><td>158,05</td><td>163,6 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.5×</td><td class="wrap">przebicie 2026-12-16; kurs 158.05, EMA 153.08 (+3.2%); ruch od przebicia +7.6%</td></tr><tr><td class="l sym">PAYP</td><td class="l">PayPay Corporation Sponsored ADR</td><td>14,43</td><td>7,2 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.2×</td><td class="wrap">przebicie 2026-12-16; kurs 14.43, EMA 13.71 (+5.3%); ruch od przebicia +8.1%</td></tr><tr><td class="l sym">HCA</td><td class="l">HCA Healthcare Inc</td><td>490,26</td><td>649,2 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.4×</td><td class="wrap">przebicie 2026-12-16; kurs 490.26, EMA 476.96 (+2.8%); ruch od przebicia +4.2%</td></tr><tr><td class="l sym">DCO</td><td class="l">Ducommun Incorporated</td><td>154,64</td><td>25,0 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.3×</td><td class="wrap">przebicie 2026-12-16; kurs 154.64, EMA 149.23 (+3.6%); ruch od przebicia +4.6%</td></tr><tr><td class="l sym">AGL</td><td class="l">agilon health inc</td><td>101,81</td><td>23,2 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.3×</td><td class="wrap">przebicie 2026-12-16; kurs 101.81, EMA 98.57 (+3.3%); ruch od przebicia +4.8%</td></tr><tr><td class="l sym">ABNB</td><td class="l">Airbnb, Inc. Class A</td><td>184,37</td><td>904,5 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.3×</td><td class="wrap">przebicie 2026-12-16; kurs 184.37, EMA 180.74 (+2.0%); ruch od przebicia +2.4%</td></tr><tr><td class="l sym">CWEN</td><td class="l">Clearway Energy, Inc. Class C</td><td>32,46</td><td>48,1 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.2×</td><td class="wrap">przebicie 2026-12-16; kurs 32.46, EMA 31.59 (+2.7%); ruch od przebicia +3.1%</td></tr><tr><td class="l sym">APG</td><td class="l">APi Group Corporation</td><td>45,46</td><td>154,9 mln USD</td><td class="l">nad EMA30 od 3 sesji, wolumen 2.1×</td><td class="wrap">przebicie 2026-12-16; kurs 45.46, EMA 44.22 (+2.8%); ruch od przebicia +4.7%</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">🔥</span>Konfluencja — kilka sygnałów naraz <span class="sub">(6)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">2049.TW</td><td class="l">HIWIN TECHNOLOGIES CORP</td><td class="l">KONFLUENCJA: poziom, wolumen</td><td class="wrap">wolumen 3.8× średniej | przebicie oporu 347.50 w górę</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">FTNT</td><td class="l">Fortinet, Inc.</td><td class="l">KONFLUENCJA: poziom, wolumen</td><td class="wrap">wolumen 3.1× średniej | przebicie oporu 186.37 w górę</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">CEG</td><td class="l">Constellation Energy Corporatio</td><td class="l">KONFLUENCJA: poziom, trend</td><td class="wrap">przebicie SMA200 w górę | przebicie oporu 269.38 w górę</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">CIBR</td><td class="l">First Trust NASDAQ Cybersecurit</td><td class="l">KONFLUENCJA: poziom, wybicie</td><td class="wrap">nowy szczyt 52 tygodni | przebicie oporu 113.94 w górę</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">PANW</td><td class="l">Palo Alto Networks, Inc.</td><td class="l">KONFLUENCJA: poziom, wybicie</td><td class="wrap">nowy szczyt 52 tygodni | przebicie oporu 481.24 w górę</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">ZETA</td><td class="l">Zeta Global Holdings Corp.</td><td class="l">KONFLUENCJA: poziom, wybicie</td><td class="wrap">nowy szczyt 52 tygodni | przebicie oporu 38.80 w górę</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">🟢</span>Okazje zakupowe (Twoje progi) <span class="sub">(6)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">NVDA</td><td class="l">NVIDIA Corporation</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">41% poniżej szczytu 52T (próg 15%); poniżej SMA200</td>
+      <td class="l"><span class="pill acc">portfel</span><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">NBIS</td><td class="l">Nebius Group N.V.</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">63% poniżej szczytu 52T (próg 25%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">MU</td><td class="l">Micron Technology, Inc.</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">34% poniżej szczytu 52T (próg 20%)</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">NTNX</td><td class="l">Nutanix, Inc.</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">33% poniżej szczytu 52T (próg 20%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">ASML</td><td class="l">ASML Holding N.V. - New York Re</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">28% poniżej szczytu 52T (próg 15%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">KOID</td><td class="l">KraneShares Global Humanoid Rob</td><td class="l">okazja zakupowa wg Twoich progów</td><td class="wrap">20% poniżej szczytu 52T (próg 15%); poniżej SMA200</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">📊</span>Skok wolumenu <span class="sub">(6)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">6324.T</td><td class="l">HARMONIC DRIVE SYSTEMS</td><td class="l">wolumen 4.0× średniej</td><td class="wrap">8 096 800 wobec śr. 20 sesji 2 026 830; kurs +0.1%</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">2049.TW</td><td class="l">HIWIN TECHNOLOGIES CORP</td><td class="l">wolumen 3.8× średniej</td><td class="wrap">20 975 619 wobec śr. 20 sesji 5 517 719; kurs +8.6%</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">2382.TW</td><td class="l">QUANTA COMPUTER</td><td class="l">wolumen 3.7× średniej</td><td class="wrap">43 029 641 wobec śr. 20 sesji 11 724 670; kurs +3.9%</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">AAPL</td><td class="l">Apple Inc.</td><td class="l">wolumen 3.3× średniej</td><td class="wrap">146 100 300 wobec śr. 20 sesji 44 195 555; kurs +2.7%</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">FNV</td><td class="l">Franco-Nevada Corporation</td><td class="l">wolumen 3.1× średniej</td><td class="wrap">2 275 500 wobec śr. 20 sesji 736 090; kurs -0.3%</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">FTNT</td><td class="l">Fortinet, Inc.</td><td class="l">wolumen 3.1× średniej</td><td class="wrap">19 067 500 wobec śr. 20 sesji 6 211 485; kurs +5.8%</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">🚀</span>Szczyt / dołek 52 tygodni <span class="sub">(4)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">CIBR</td><td class="l">First Trust NASDAQ Cybersecurit</td><td class="l">nowy szczyt 52 tygodni</td><td class="wrap">116.36 &gt; 112.47</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">COPJ</td><td class="l">Sprott Junior Copper Miners ETF</td><td class="l">nowy dołek 52 tygodni</td><td class="wrap">27.15 &lt; 27.41</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">PANW</td><td class="l">Palo Alto Networks, Inc.</td><td class="l">nowy szczyt 52 tygodni</td><td class="wrap">487.45 &gt; 471.11</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">ZETA</td><td class="l">Zeta Global Holdings Corp.</td><td class="l">nowy szczyt 52 tygodni</td><td class="wrap">38.92 &gt; 37.74</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">🔑</span>Przebicie poziomu <span class="sub">(11)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">012330.KS</td><td class="l">Mobis</td><td class="l">przebicie oporu 391000.00 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 412000.00</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">2049.TW</td><td class="l">HIWIN TECHNOLOGIES CORP</td><td class="l">przebicie oporu 347.50 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 348.00</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">CEG</td><td class="l">Constellation Energy Corporatio</td><td class="l">przebicie oporu 269.38 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 273.67</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">CIBR</td><td class="l">First Trust NASDAQ Cybersecurit</td><td class="l">przebicie oporu 113.94 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 116.36</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">FTNT</td><td class="l">Fortinet, Inc.</td><td class="l">przebicie oporu 186.37 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 189.82</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">PANW</td><td class="l">Palo Alto Networks, Inc.</td><td class="l">przebicie oporu 481.24 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 487.45</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">QQQ</td><td class="l">Invesco QQQ Trust, Series 1</td><td class="l">przebicie oporu 675.47 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 677.90</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">STMPA.PA</td><td class="l">STMICROELECTRONICS</td><td class="l">przebicie oporu 43.09 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 43.40</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">TLN</td><td class="l">Talen Energy Corporation</td><td class="l">przebicie oporu 400.71 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 409.15</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">VST</td><td class="l">Vistra Corp.</td><td class="l">przebicie oporu 138.29 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 139.86</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">ZETA</td><td class="l">Zeta Global Holdings Corp.</td><td class="l">przebicie oporu 38.80 w górę</td><td class="wrap">lokalny szczyt z ostatnich 90 sesji; kurs 38.92</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="icon">📈</span>Przecięcie SMA200 <span class="sub">(6)</span></h2>
+  <div class="scroll"><table><thead><tr><th class="l">Ticker</th><th class="l">Nazwa</th><th class="l">Sygnał</th><th class="l">Szczegóły</th><th class="l">Listy</th></tr></thead><tbody>
+    <tr>
+      <td class="l sym">MSFT</td><td class="l">Microsoft Corporation</td><td class="l">przebicie SMA200 w górę</td><td class="wrap">kurs 452.15, średnia 447.95</td>
+      <td class="l"><span class="pill acc">portfel</span></td>
+    </tr><tr>
+      <td class="l sym">TSLA</td><td class="l">Tesla, Inc.</td><td class="l">przebicie SMA200 w górę</td><td class="wrap">kurs 393.33, średnia 379.07</td>
+      <td class="l"><span class="pill good">okazje</span></td>
+    </tr><tr>
+      <td class="l sym">002747.SZ</td><td class="l">ESTUN AUTOMATION</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 27.39, średnia 28.70</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">277810.KQ</td><td class="l">Rainbow Robotics</td><td class="l">przebicie SMA200 w dół</td><td class="wrap">kurs 527000.00, średnia 531975.00</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">CEG</td><td class="l">Constellation Energy Corporatio</td><td class="l">przebicie SMA200 w górę</td><td class="wrap">kurs 273.67, średnia 272.43</td>
+      <td class="l"></td>
+    </tr><tr>
+      <td class="l sym">PH</td><td class="l">Parker-Hannifin Corporation</td><td class="l">przebicie SMA200 w górę</td><td class="wrap">kurs 939.69, średnia 938.59</td>
+      <td class="l"></td>
+    </tr>
+  </tbody></table></div>
+</section>
+
+
+  <footer>
+    Dane: Yahoo Finance (opóźnienie ok. 15 min), SEC EDGAR, screener TradingView. Odświeżane automatycznie przez GitHub Actions.
+    Informacja, nie porada inwestycyjna — decyzje podejmujesz na własną odpowiedzialność.
+  </footer>
+</div>
+
+</body>
+</html>
